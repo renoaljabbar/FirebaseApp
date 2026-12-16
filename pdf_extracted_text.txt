@@ -1,0 +1,1999 @@
+=== PAGE 1 ===
+Penerapan Firebase Realtime Database  
+ 
+Praktikum  10 
+Tujuan : 
+Mahasiswa mengenal  dan mengimplementasikan : 
+• Firebase Realtime Database  
+Hasil Praktikum : 
+• Contoh p rogram praktikum . 
+ 
+Teori  Firebase  
+Firebase adalah Backend -as-a-Service (BaaS)  dari Google yang menyediakan layanan cloud 
+untuk pengembangan aplikasi mobile, termasuk Android. Platform ini memungkinkan developer 
+membangun aplikasi dengan fitur backend seperti autentikasi, database real -time, storage,  dan 
+analitik tanpa perlu mengelola se rver sendiri. Teori dasar penerapannya berfokus pada integrasi 
+SDK Firebase ke project Android untuk mengakses layanan ini secara efisien.  
+Prinsip Dasar Penerapan Firebase di Android  
+1. Arsitektur Client -Side:  irebase dirancang untuk operasi client -side di An droid, di mana 
+aplikasi langsung berkomunikasi dengan server Firebase via SDK. Ini mengurangi latensi 
+dengan sinkronisasi real -time dan mendukung pola MVVM (Model -View -ViewModel) 
+untuk arsitektur aplikasi yang scalable.  
+2. Konfigurasi dan Dependensi:  
+o Project Firebase: Buat project di Firebase Console, daftarkan aplikasi Android 
+dengan package name dan SHA -1 fingerprint . 
+o File Konfigurasi: Unduh google -services.json dan letakkan di folder app/ project 
+Android.  
+
+
+=== PAGE 2 ===
+o Plugin Gradle: Tambahkan com.google.gms:google -services di build.gradle 
+(project -level) dan apply plugin di app/build.gradle . 
+o SDK Firebase: Tambahkan dependensi seperti implementation 
+'com.google.firebase:firebase -bom:x.x.x' (Bill of Materials untuk versi konsisten) 
+lalu spesifik seperti firebase -auth atau firebase -firestore  
+3. Inisialisasi SDK: Di MainActivity atau Application class, inisialisasi dengan 
+FirebaseApp.initializeApp(this). Layanan seperti Authentication atau Firestore diakses via 
+instance tunggal, misalnya FirebaseAuth.g etInstance(). Ini memastikan koneksi aman via 
+Google Services plugin.  
+Fitur Utama dan Teori Penerapannya : 
+Fitur Firebase  Deskripsi Teori Dasar  Contoh Penerapan di Android  
+Authentication  Layanan autentikasi dengan 
+provider seperti email/password, 
+Google Si gn-In, atau federated 
+identity (Facebook, Twitter). 
+Menggunakan token JWT untuk 
+sesi aman.  Integrasikan FirebaseAuth untuk login: 
+auth.signInWithEmailAndPassword(em
+ail, password). library.binus.ac  
+Realtime 
+Database / 
+Cloud 
+Firestore  NoSQL cloud database dengan 
+sinkronisasi real -time. Firestore 
+lebih scalable dengan query 
+kompleks dan offline persistence.  Gunakan 
+FirebaseDatabase.getInstance().referenc
+e.child("users") untuk CRUD real -
+time. polinema -mobile.github  
+Cloud Storage  Penyimpanan file (gambar/video) 
+dengan aturan keamanan ber basis 
+IAM.  Upload via 
+FirebaseStorage.getInstance().getRefere
+nce().putFile(uri). firebase.google  
+Cloud 
+Messaging 
+(FCM)  Notifikasi push cross -platform.  Daftarkan  token device untuk kirim 
+notifikasi dari server. firebase.google  
+Analytics & 
+Crashlytics  Monitoring perilaku user dan 
+crash reporting otomatis.  Integrasi otomatis setelah set up SDK 
+untuk insight data -
+driven. hacktiv8.ghost  
+ 
+Firebase Realtime Database  
+Firebase Realtime Database  adalah layanan NoSQL cloud dari  Google Firebase yang 
+menyimpan data dalam format JSON tree (hierarki pohon). Data disinkronkan secara real-time ke 
+semua klien yang terhubung, sehingga cocok untuk aplikasi kolaboratif seperti chat, dashboard 
+live, atau game multiplayer di Android.   
+
+=== PAGE 3 ===
+1. Konse p Utama (Core Principles)  
+• Struktur Data: Data disimpan sebagai objek JSON tunggal di root database. Contoh struktur 
+sederhana:  
+{ 
+  "users": {  
+    "user1": {  
+      "name": "John",  
+      "email": "john@example.com"  
+    } 
+  }, 
+  "messages": {  
+    "msg1": {  
+      "text": "Hello",  
+      "timestamp": 1234567890  
+    } 
+  } 
+} 
+Setiap node bisa primitive ( string, number, boolean ) atau kompleks ( object/array ). 
+• Sinkronisasi Real -time: Menggunakan WebSocket (bukan HTTP polling). Saat data 
+berubah di satu klien, semua klien lain menerima update dalam milidetik. Listener 
+(addValueEventListener atau addChildEventListener) menangkap perubahan secara 
+otomatis.  
+• Offline Persistence: SDK Android menyimpan data lokal di disk. Saat offline, app tetap 
+responsif.  Saat online kembali, data otomatis merge dengan server (resolusi konflik 
+prioritas server).  
+• Referensi Database: Akses data via DatabaseReference (contoh: 
+FirebaseDatabase.getInstance().getReference("users")). Path seperti URL menunjuk lokasi 
+spesifik  
+ 
+2. Keunggulan untuk Android  
+Fitur  Deskripsi  
+Real -time  Update instan antar device tanpa server tambahan. firebase.google  
+Offline -first Cache lokal + sync otomatis. firebase.google  
+Client -side Access  Langsung dari app Android, tanpa backend server.firebase.google+1  
+Skalabel  Multiple database instances per project (Blaze plan). firebase.google  
+Cross -platform  SDK Android, iOS, Web, JS. geeksforgeeks  
+ 
+
+=== PAGE 4 ===
+3. Keamanan Dasar (Security Rules)  
+Data dilindungi oleh Firebase Realtime Database Rules (bahasa mirip JSON). Default: 
+read/write dibatasi. Contoh rule sederhana:  
+{ 
+  "rules": {  
+    ".read": true,  
+    ".write": true  
+  } 
+} 
+Integrasikan dengan Firebase Authentication untuk user -based access. Rules dieksekusi server -
+side saat read/write.  
+ 
+4. Integrasi Dasar di Android  
+• Tambah Dependency (build.gradle app -level):  
+dependencies {  
+    implementation(platform("com.google.firebase:firebase -bom:34.7.0"))  
+    implementation("com.google.firebase:firebase -database")  
+} 
+Sync Gradle & tambah google -services.json dari Firebase Console.  
+• Inisialisasi:  
+val database = FirebaseDatabase.getInstance()  
+val ref = database.getReference("users")  
+ 
+• Operasi CRUD Dasar:  
+o Create (Write): ref.child("user1").setValue(User("John", "john@example.com"))  
+o Read: ref.addValueEventListener(object : ValueEventListener { ... })  
+o Update: ref.child("user1/name").setValue("Jane")  
+o Delete: ref.child("user1").removeValue()  
+ 
+5. Arsitektur Kerja  
+Android App → SDK Firebase → WebSocket Connection → Cloud JSON Tree ↔ Local Cache  
+Klien query → Event listener trigger → Sync lokal/server.  
+ 
+6. Keterba tasan  
+• Tidak ada query kompleks (gunakan Cloud Firestore untuk SQL -like).  
+• Ukuran JSON tree terbatas (1MB/path default).  
+• Biaya berdasarkan data transfer/storage (Blaze plan).  
+ 
+ 
+
+=== PAGE 5 ===
+Langkah -langkah untuk mengimplementasikan  firebase realtime database  adalah sebagai berikut:  
+Menghubungkan Project Android ke Firebase Realtime Database  
+Berikut adalah tahapan untuk menghubungkan project Android Anda ke Firebase Realtime 
+Database:  
+1. Buatlah project baru dengan nama “ FirebaseApp ”. 
+ 
+2. Jangan lupa untuk mengaktifkan fitur view-binding  dengan menambahkan kode berikut pada 
+build.gradle di level module build.gradle(Module: app), dan tambahkan juga dependency atau 
+library glide, gson dan swiperefreshlayout . 
+android { 
+    ... 
+    buildFeatures { 
+        viewBinding = true 
+    } 
+} 
+dependencies { 
+    ... 
+    implementation(libs.glide)  
+    implementation(libs.gson)  
+    implementation(libs.androidx.swiperefreshlayout)  
+} 
+Tambahkan juga deklarasi versi library yang digunakan di file libs.versions.toml.  
+
+
+=== PAGE 6 ===
+[versions ] 
+... 
+glide = "5.0.7" 
+gson = "2.13.2"  
+swiperefreshlayout = "1.2.0"  
+... 
+[libraries ] 
+... 
+glide = { module = "com.github.bumptech.glide:glide", version.ref = 
+"glide" }  
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }  
+androidx -swiperefreshlayout = { module = 
+"androidx.swiperefreshlayout:swiperefreshlayout", version.ref = 
+"swiperefreshlayout" }  
+... 
+Jangan lupa klik teks sync now  untuk menerapkan perubahan  library . 
+3. Sebelum kita melakukan perubahan pada project Android. S ebaiknya kita buatlah terlebih 
+dahulu project firebase dan realtime database. Bukalah alamat link berikut untuk mengakses 
+dashboard Console Firebase:  
+https://console.firebase.google.com/   
+Jika belum register, silahkan daftar menggunakan akun google Anda. Setelah terdaftar dan 
+login maka halaman dashboard Console Firebase adalah seperti berikut:  
+ 
+Klik Card : Create a new Firebase project.  
+
+
+=== PAGE 7 ===
+ 
+Masukan nama project “AndroidFirebaseApp”, kemudian klik button Continue untuk 
+melanjutkan konfigurasi.  
+ 
+Klik button Continue lagi, tanpa melakukan perubahan.  
+
+
+=== PAGE 8 ===
+ 
+Lanjut klik button Continue lagi.  
+ 
+Setelah memilih Default Account for Firebase. Klik button Create Project untuk 
+menyelesaikan pembuatan project firebase.  
+
+
+=== PAGE 9 ===
+ 
+Tunggu proses pembuatan project selesai. Maka hasilnya adalah seperti berikut:  
+ 
+Klik button Continue untuk pergi ke dashboard project “AndroidFirebaseApp” , hasilnya 
+adalah seperti berikut:  
+
+
+=== PAGE 10 ===
+ 
+Selanjutnya kita akan mendaftarkan project Android yang telah kita buat (FirebaseApp) ke 
+dalam firebase project “AndroidFirebaseApp”. Kliklah button Add app dan pilihlah platform 
+Android :  
+ 
+Maka akan tampil halaman untuk menambahkan layanan firebase ke d alam project Android 
+seperti berikut:  
+
+
+=== PAGE 11 ===
+ 
+Isilah Android package name dengan nama paket aplikasi FirebaseApp anda. Bukalah file 
+build.gradle.kts. Kemudian salinlah nama paket aplikasi pada bagian namespace seperti 
+berikut:  
+ 
+Pada contoh ini nama paketnya ada lah : com.example.firebaseapp  kemudian 
+masukan nama paketnya ke dalam kolom Android package name. Isikan juga bagian App 
+nickname dengan nama FirebaseApp seperti berikut:  
+
+
+=== PAGE 12 ===
+ 
+Klik button Register app, untuk melanjutkan proses pendaftaran aplika si. 
+ 
+Downloadlah file google -services.json, kemudian masukan ke dalam folder root app project 
+Anda. Hasilnya adalah seperti berikut:  
+
+
+=== PAGE 13 ===
+  
+Setelah memasukan file google -services.json ke dalam folder root app project, langkah 
+berikutnya klik  button Next untuk melanjutkan.  
+ 
+Ada beberapa dependensi yang harus ditambahkan ke dalam 2 file build.gradle.kts pada 
+Module: app dan Project: FirebaseApp. Tambahkan plugin google -services ke dalam root level 
+(project level) pada file build.gradle.kts  (Project: FirebaseApp) : 
+
+
+=== PAGE 14 ===
+// Top-level build file where you can add configuration options common to 
+all sub-projects/modules.  
+plugins { 
+    alias(libs.plugins.android.application ) apply false 
+    id("com.google.gms.google -services" ) version "4.4.4" apply false 
+} 
+Selanjutnya editlah file build.gradle.kts (Module: app) . Tambahkan dependensi berikut:  
+plugins { 
+    alias(libs.plugins.android.application ) 
+    id("com.google.gms.google -services" ) 
+} 
+ 
+android { 
+    ... 
+} 
+ 
+dependencies { 
+    ... 
+    implementation (platform( "com.google.firebase:firebase -bom:34.12.0" )) 
+    implementation ("com.google.firebase:firebase -database" ) 
+} 
+Klik teks Sync now untuk mengsinkronisasikan project Anda.  Setelah selesai sinkronisasi. 
+Lanjutkan klik Next pada pendaftaran aplikasi di Console Firebase.  
+ 
+Setelah selesai semua. Maka akan kembali ke Console Firebase project AndroidFirebaseApp. 
+Kemudian carilah product Realtime Database pada menu Database & Storage, seperti ber ikut: 
+
+
+=== PAGE 15 ===
+ 
+Klik menu Realtime Database. Maka menu Realtime Database akan otomatis ditambahkan ke 
+Project shortcuts. Tampilan awal Realtime Database adalah seperti berikut:  
+ 
+Kemudian klik button Create Database. Maka akan membuka halaman konfigurasi database 
+seperti berikut:  
+
+
+=== PAGE 16 ===
+ 
+Pilihlah lokasi penyimpanan database United States . Untuk yang Singapore dan Belgium  
+tidak tersedia untuk wilayah kita. Maka harus dipastikan hanya memilih United States . 
+Kemudian klik Next untuk melanjutkan.  
+ 
+Kemudian akan dihadapkan pada pilihan Security Rule  pilihlah yang Locked Mode dan klik 
+button Enable . Hasil pembuatan realtime database adalah seperti berikut:  
+
+
+=== PAGE 17 ===
+ 
+Pada saat ini database belum bisa untuk dibaca dan ditulis secara leluasa. Agar bisa dibaca dan 
+ditulis seca ra bebas, maka updatelah pada bagian Rules menjadi seperti berikut:  
+
+
+=== PAGE 18 ===
+ 
+Kemudian klik Publish perubahan untuk menerapkan aturan baca dan tulis database. Hasilnya 
+adalah seperti berikut:  
+
+
+=== PAGE 19 ===
+ 
+Sampai disini kita telah berhasil membuat realtime  database dan mengizinkan akses baca tulis 
+secara public pada database tersebut. Kemudian mendaftarkan aplikasi FirebaseApp ke dalam 
+project  firebase  AndroidFirebaseApp.  Bukalah menu data kembali untuk melacak perubahan 
+data yang akan kita masukan melalui aplikasi Android yang akan kita buat.  
+
+
+=== PAGE 20 ===
+ 
+ 
+Menambahkan Data ke Firebase Realtime Database  
+4. Selanjutnya editlah file strings.xml pada folder values, tambahkan beberapa variabel dan nilai 
+string sebagai berikut:  
+<resources > 
+    <string name="app_name" >FirebaseExample</ string> 
+    <string name="tambah_data_pegawai" >Tambah Data Pegawai</ string> 
+    <string name="masukan_nama" >Masukan nama</ string> 
+    <string name="masukan_umur" >Masukan umur</ string> 
+    <string name="masukan_pendapatan_rp" >Masukan pendap atan (Rp)</ string> 
+    <string name="masukan_email" >Masukan email</ string> 
+    <string name="simpan" >Simpan</ string> 
+    <string name="ubah_data" >Ubah Data</ string> 
+    <string name="hapus_data" >Hapus Data</ string> 
+    <string name="id">ID</string> 
+    <string name="email" >Email</ string> 
+    <string name="umur">Umur</string> 
+    <string name="pendapatan_rp" >Pendapatan (Rp)</ string> 
+    <string name="employee_logo" >Employee Logo</ string> 
+    <string name="employee_id" >Employee ID</ string> 
+    <string name="employee_name" >Employee Name</ string> 
+
+
+=== PAGE 21 ===
+    <string name="employee_email" >Employee Email</ string> 
+    <string name="employee_age" >Employee Age</ string> 
+    <string name="employee_salary" >Employee Salary</ string> 
+</resources > 
+5. Selanjutnya tambahkan inte rnet permission di file AndroidManifest.xml.  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" > 
+ 
+    <uses-permission android:name="android.permission.INTERNET" /> 
+ 
+    <application  
+        ... 
+    </application > 
+ 
+</manifest > 
+6. Tambahkan icon add di dalam folder drawable. Caranya copy lah icon add user ke dalam folder 
+drawable dan berikan dengan nama add.  
+ 
+7. Editlah kode pada file  activity_main .xml, masukan kode berikut:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<RelativeLayout 
+xmlns:android="http://schemas.android.com/apk/res/android"  
+    xmlns:app="http://schemas.android.com/apk/res -auto" 
+    xmlns:tools="http://schemas.android.com/tools"  
+    android:id="@+id/main"  
+    android:layout_width ="match_parent"  
+    android:layout_height ="match_parent"  
+    tools:context =".MainActivity" > 
+ 
+    
+<com.google.android.material.floatingactionbutton.FloatingActionButton  
+        android:id="@+id/btnAddUser"  
+        android:layout_width ="wrap_content"  
+        android:layout_height ="wrap_content"  
+        android:layout_alignParentBottom ="true" 
+        android:layout_alignParentEnd ="true" 
+        android:layout_marginEnd ="20dp" 
+        android:layout_marginBottom ="20dp" 
+        android:contentDescription ="@string/tambah_data_pegawai"  
+        app:fabSize ="normal"  
+
+
+=== PAGE 22 ===
+        android:src="@drawable/add" /> 
+</RelativeLayout > 
+8. Pada paket utama, buatlah Activity baru dengan nama “AddEmployeeActivity”  berjenis 
+Empty Views Activity . 
+ 
+Masukan kode berikut pada activity_add_employee:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"  
+    xmlns:tools="http://schemas.android.com/tools"  
+    android:id="@+id/main"  
+    android:layout_width ="match_parent"  
+    android:layout_height ="match_parent"  
+    android:orientation ="vertical"  
+    android:padding ="16dp" 
+    tools:context =".AddEmployeeActivity" > 
+ 
+    <TextView  
+        android:id="@+id/tvTitle"  
+        android:layout_width ="wrap_content"  
+        android:layout_height ="wrap_content"  
+        android:text="@string/tambah_data_pegawai"  
+        android:textSize ="25sp" 
+        android:layout_marginTop ="50dp" 
+        android:layout_gravity ="center_horizontal"  
+        android:textStyle ="bold"/> 
+ 
+
+
+=== PAGE 23 ===
+    <EditText  
+        android:id="@+id/etName"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="30dp" 
+        android:hint="@string/masukan_nama"  
+        android:ems="10" 
+        android:inputType ="textPersonName" /> 
+ 
+    <EditText  
+        android:id="@+id/etEmail"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="10dp" 
+        android:hint="@string/masukan_e mail" 
+        android:ems="10" 
+        android:inputType ="textEmailAddress" /> 
+ 
+    <EditText  
+        android:id="@+id/etAge"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="10dp" 
+        android:hint="@string/masukan_umur"  
+        android:ems="10" 
+        android:inputType ="numberSigned" /> 
+ 
+    <EditText  
+        android:id="@+id/etSalary"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="10dp" 
+        android:hint="@string/masukan_pendapatan_rp"  
+        android:ems="10" 
+        android:inputType ="numberSigned" /> 
+ 
+    <Button 
+        android:id="@+id/btnSave"  
+        android:layout_width ="150dp"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="20dp" 
+        android:layout_gravity ="center_horizontal"  
+        android:text="@string/simpan" /> 
+     
+</LinearLayout > 
+ 
+9. Kemudian buatlah kelas model baru dengan nama EmployeeModel di dalam paket utama, 
+ubahlah kodenya menjadi seperti berikut:  
+
+=== PAGE 24 ===
+package com.example.firebaseapp  
+ 
+data class EmployeeModel ( 
+    val empID: String? = null, 
+    val empName: String? = null, 
+    val empEmail : String? = null, 
+    val empAge: Int? = null, 
+    val empSalary : Long? = null 
+) 
+ 
+10. Kemudian ubahlah  file ActivityMain.kt  dan AddEmployeeActivity .kt  menjadi seperti berikut.  
+ActivityMain.kt:  
+package com.example.firebaseapp  
+ 
+import android.content. Intent 
+import android.os. Bundle 
+import androidx.appcompat.app. AppCompatActivity  
+import 
+com.example.firebaseapp.databinding. ActivityMainBinding  
+ 
+class MainActivity : AppCompatActivity() {  
+ 
+    private lateinit var binding: ActivityMainBinding  
+ 
+    override fun onCreate (savedInstanc eState: Bundle?) { 
+        super.onCreate( savedInstanceState ) 
+        binding = ActivityMainBinding .inflate( layoutInflater ) 
+        setContentView( binding.root) 
+ 
+        binding.btnAddUser .setOnClickListener { 
+            val insertIntent = Intent( this, 
+AddEmployeeActivity ::class.java) 
+            startActivity( insertIntent ) 
+        } 
+    } 
+} 
+ AddEmployeeActivity.kt:  
+package com.example.firebaseapp  
+ 
+import android.os. Bundle 
+import android.widget. Toast 
+import androidx.appcompat.app. AppCompatActivity  
+import com.google.firebase.database. DatabaseReference  
+import com.google.firebase.database. FirebaseDatabase  
+import 
+com.example.firebaseapp.databinding. ActivityAddEmployeeBinding  
+
+=== PAGE 25 ===
+ 
+class AddEmployeeActivi ty : AppCompatActivity() {  
+ 
+    private lateinit var binding: ActivityAddEmployeeBinding  
+    private lateinit var dbRef: DatabaseReference  
+ 
+    override fun onCreate (savedInstanceState : Bundle?) { 
+        super.onCreate( savedInstanceState ) 
+        binding = ActivityAddEmployeeBinding .inflate( layoutInflater ) 
+        setContentView( binding.root) 
+ 
+        dbRef = FirebaseDatabase .getInstance().getReference( "Employees" ) 
+ 
+        binding.btnSave.setOnClickListener { 
+            saveEmployeeData()  
+        } 
+    } 
+ 
+    private fun saveEmployeeData (){ 
+        val empName = binding.etName.text.toString()  
+        val empEmail = binding.etEmail.text.toString()  
+        val empAge = binding.etAge.text.toString()  
+        val empSalary = binding.etSalary .text.toString()  
+ 
+        var error = false 
+ 
+        if(empName.isEmpty()){ 
+            binding.etName.error = "Nama tidak boleh kosong!"  
+            error = true 
+        } 
+        if(empEmail .isEmpty()){ 
+            binding.etEmail.error = "Email tidak boleh kosong!"  
+            error = true 
+        } 
+        if(empAge.isEmpty()){ 
+            binding.etAge.error = "Umur tidak boleh kosong!"  
+            error = true 
+        } 
+        if(empSalary .isEmpty()){ 
+            binding.etSalary .error = "Pendapatan tidak boleh kosong!"  
+            error = true 
+        } 
+ 
+        if(error) return 
+ 
+        fun isValidEmail (email: String): Boolean { 
+            return 
+android.util. Patterns .EMAIL_ADDRESS .matcher( email).matches()  
+        } 
+
+=== PAGE 26 ===
+ 
+        if (!isValidEmail( empEmail )) { 
+            binding.etEmail.error = "Email tidak valid"  
+            return 
+        } 
+ 
+        var intAge: Int 
+        var longSalary : Long 
+        try { 
+            intAge = empAge.toInt() 
+            longSalary = empSalary .toLong() 
+        }catch (_: NumberFormatException ){ 
+            Toast.makeText( this, "Data umur atau pendapatan bukan angka!" , 
+Toast.LENGTH_SHORT ).show()  
+            return 
+        } 
+ 
+        val empID = dbRef.push(). key!! 
+        val employee = EmployeeModel( empID, empName, empEmail , intAge, 
+longSalary ) 
+ 
+        dbRef.child(empID).setValue( employee ) 
+            .addOnCompleteListener { 
+                Toast.makeText( this, "Data inserted succesfully" , 
+Toast.LENGTH_SHOR T).show()  
+                binding.etName.text.clear()  
+                binding.etEmail.text.clear()  
+                binding.etAge.text.clear()  
+                binding.etSalary .text.clear()  
+            } 
+            .addOnFailureListener { err-> 
+                Toast.makeText( this, "Error : ${err.message}", 
+Toast.LENGTH_SHORT ).show()  
+            } 
+    } 
+} 
+Sampai disini cobalah untuk menjalankan aplikasi. Hasilnya adalah seperti berikut:  
+
+=== PAGE 27 ===
+   
+Cobalah untuk menambahkan data pegawai. Misalnya seperti berikut:  
+  
+Hasil penambahan data di Console Firebase (Realtime Database) adalah seperti berikut:  
+
+
+=== PAGE 28 ===
+ 
+Selamat! Anda telah berhasil menambahkan data di Realtime Database Firebase. Tahapan 
+berikutnya adalah menerapkan v alidasi form menggunaka n Valikto r library.  
+ 
+Menerapkan Form Validation  Menggunakan Valiktor Library  
+ 
+Valiktor adalah library validasi objek berbasis Kotlin yang type -safe, kuat, dan extensible melalui 
+fluent DSL, cocok digunakan di aplikasi Android untuk memvalidasi data sepert i input form atau 
+model data. Library ini memanfaatkan refleksi Kotlin agar proses validasi aman tipe dan mudah 
+dibaca.  
+Pengenalan Valiktor  
+Valiktor dirancang untuk Kotlin, sehingga ideal di Android yang semakin mengadopsi Kotlin. 
+Library ini menyediakan l ebih dari 40 constraint validasi bawaan (seperti notNull, size, email, dll.) 
+dan mendukung internasionalisasi pesan error. Di Android, Valiktor sering dipakai di ViewModel 
+atau Repository untuk memvalidasi data sebelum disimpan ke database atau dikirim ke server.  
+
+
+=== PAGE 29 ===
+Instalasi di Android  
+Tambahkan dependensi di build.gradle (Module: app):  
+implementation 'org.valiktor:valiktor -core:0.12.0'  
+Untuk modul tambahan seperti validasi Spring atau testing, impor sesuai kebutuhan. Sinkronkan 
+proyek setelahnya.  
+Cara Kerja Dasar  
+Fungsi utama validate menerima objek dan lambda untuk definisi aturan:  
+data class Employee(val id: Int, val name: String, val email: String) {  
+    init { 
+        validate(this) {  
+            validate(Employee::id).isPositive()  
+            validate(Employee::name).hasSize(min = 3, max = 80)  
+            validate(Employee::email).isNotBlank().isEmail()  
+        } 
+    } 
+} 
+Data class ini akan memicu  ValidationException jika gagal, yang bisa ditangani dengan try-catch  
+atau extension functions . Berikut adalah contoh objek yang tidak valid  dan cara penanganan 
+eksepsinya . 
+try { 
+    val employee = Employee(id = 0, name = "", email = "")  
+} catch (ex: ConstraintViolationException) {  
+    ex.constraintViolations  
+        .map { "${it.property}: ${it.cons traint.name}" }  
+        .forEach(::println)  
+} 
+Ketika menginstansiasi objek Employee menggunakan data class diatas, maka akan memicu error 
+ConstraintViolationException yang bisa dilihat pada hasil cetak program di log cat.  
+Selain menggunakan  data class , validasi dapat dilakukan secara langsung pada kode program 
+dengan memanggil fungsi validate(), berikut adalah contohnya.  
+try { 
+    validate(employee) {  
+        validate(Employee::id).isPositive()  
+        validate(Employee::name).isNotEmpty()  
+    } 
+} catch (ex: ConstraintViolationException) {  
+    ex.constraintViolations  
+        .map { "${it.property}: ${it.constraint.name}" }  
+        .forEach(::println)  
+} 
+
+=== PAGE 30 ===
+Hasil cetak error adalah seperti berikut:  
+id: Greater  
+name: NotEmpty  
+Untuk memahami lebih detail penggunaan library valiktor dapat diakses melalui link url berikut:  
+https://github.com/valiktor/valiktor   
+Langkah berikutnya kita akan mengimplementasikan form validasi pada aplikasi FirebaseApp 
+yang telah kita buat sebelumnya . 
+11. Tambahkan valiktor library pada file build.gradle.kts : 
+... 
+dependencies { 
+    ... 
+    implementation (libs.glide) 
+    implementation (libs.gson) 
+    implementation (libs.androidx .swiperefreshlayout ) 
+    implementation (platform( libs.firebase .bom)) 
+    implementation (libs.firebase .database ) 
+    implementation (libs.valiktor .core) 
+} 
+Pada file libs.versions.toml tambahkan deklarasi versi library seperti ber ikut: 
+[versions ] 
+... 
+glide = "5.0.7" 
+gson = "2.13.2"  
+swiperefreshlayout = "1.2.0" 
+valiktorCore = "0.12.0"  
+ 
+[libraries ] 
+... 
+glide = { module = "com.github.bumptech.glide:glide" , version.ref = 
+"glide" } 
+gson = { module = "com.google.code.gson:gson" , version.ref = "gson" } 
+androidx -swiperefreshlayout = { module = 
+"androidx.swiperefreshlayout:swiperefreshlayout" , version.ref = 
+"swiperefreshlayout" } 
+valiktor -core = { module = "org.valiktor:valiktor -core", version.ref = 
+"valiktorCore" } 
+... 
+Jangan lupa klik teks Sync now untuk mensinkronisasikan library.  
+Ubahlah kode EmployeeModel, tambahkan validasi form seperti berikut:   
+package com.example.firebaseapp  
+ 
+
+=== PAGE 31 ===
+import org.valiktor.functions.hasDigits  
+import org.valiktor.functions.hasSize  
+import org.valiktor.functions.isBetween  
+import org.valiktor.functions.isEmail  
+import org.valiktor.functions.isPositive  
+import org.valiktor.validate  
+ 
+data class EmployeeModel ( 
+    val empID: String? = null, 
+    val empName: String? = null, 
+    val empEmail : String? = null, 
+    val empAge: Int? = null, 
+    val empSalary : Long? = null 
+){ 
+    init { 
+        validate (this) { 
+            validate( EmployeeModel ::empID) 
+            validate( EmployeeModel ::empName).hasSize(min = 3, max = 30) 
+            validate( EmployeeModel ::empEmail ).isEmail() 
+            validate( EmployeeModel ::empAge).isPositive ().isBetween (17, 
+55) 
+            validate( EmployeeModel ::empSalary ).isPositive ().hasDigits (min 
+= 6, max = 10) 
+        } 
+    } 
+} 
+12. Buatlah file layout custom toast agar validator dapat menampilkan pesan panjang ketika 
+terdapat error lebih dari satu jenis. Klik kanan di drawable → New → Drawable Resource File. 
+Masu kan nama file dengan toast_background dan isi dengan  kode berikut:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<shape xmlns:android="http://schemas.android.com/apk/res/android" > 
+    <solid android:color="#CC000000" />  <!-- Semi-transparent black --> 
+    <corners android:radius="8dp"/> 
+    <padding android:top="8dp" android:bottom="8dp" android:left="16dp" 
+android:right="16dp"/> 
+</shape> 
+Selanjutnya, k lik kanan di layout → New → Layout Resource File. Masukan nama file dengan 
+custom_toast, isi dengan kode berikut:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"  
+    android:orientation ="vertical"  
+    android:layout_width ="match_parent"  
+    android:layout_height ="match_parent"  
+    android:background ="@drawable/toast_background"  
+    android:padding ="16dp"> 
+ 
+
+=== PAGE 32 ===
+    <TextView  
+        android:id="@+id/toast_text"  
+        android:layout_width ="wrap_content"  
+        android:layout_height ="wrap_content"  
+        android:textColor ="@android:col or/white"  
+        android:textSize ="14sp" 
+        android:maxLines ="5" 
+        android:ellipsize ="none" 
+        android:layout_gravity ="center" /> 
+ 
+</LinearLayout > 
+ 
+13. Ubahlah kode AddEmplo yeeActivity  sehingga kode menjadi seperti  berikut:  
+package com.example.firebaseapp  
+ 
+... 
+import org.valiktor. ConstraintViolationException  
+import org.valiktor.i18n.mapToMessage  
+import java.util. Locale 
+ 
+class AddEmployeeActivity : AppCompatActivity() {  
+ 
+    ... 
+ 
+    private fun saveEmployeeData (){ 
+        val empName = binding.etName.text.toString()  
+        val empEmail = binding.etEmail.text.toString()  
+        val empAge = binding.etAge.text.toString()  
+        val empSalary = binding.etSalary .text.toString()  
+ 
+        var error = false 
+        if(empName.isEmpty()){ 
+            binding.etName.error = "Nama tidak boleh kosong!"  
+            error = true 
+        } 
+        if(empEmail .isEmpty()){ 
+            binding.etEmail.error = "Email tidak boleh kosong!"  
+            error = true 
+        } 
+        if(empAge.isEmpty()){ 
+            binding.etAge.error = "Umur tidak boleh kosong!"  
+            error = true 
+        } 
+        if(empSalary .isEmpty()){ 
+            binding.etSalary .error = "Pendapatan tidak boleh kosong!"  
+            error = true 
+        } 
+
+=== PAGE 33 ===
+        if(error) return 
+ 
+        var intAge: Int 
+        var longSalary : Long 
+        try { 
+            intAge = empAge.toInt() 
+            longSalary = empSalary .toLong() 
+        }catch (_: NumberFormatException ){ 
+            Toast.makeText( this, "Inputan umur atau pendapatan salah!" , 
+Toast.LENGTH_SHORT ).show()  
+            return 
+        } 
+ 
+        val empID = dbRef.push(). key!! 
+        val employee : EmployeeModel  
+ 
+        try { 
+            employee = EmployeeModel( empID, empName, empEmail , intAge, 
+longSalary ) 
+        } catch (ex: ConstraintViolationException ) { 
+            val message = ex.constraintViolations  
+                .mapToMessage (baseName = "messages" , locale = 
+Locale.ENGLISH) 
+                .joinToString ("\n") { violation -> 
+                    "${violation .property }: ${violation .message}" 
+                } 
+            showFullTextToast( this, message) 
+            return 
+        } 
+ 
+        dbRef.child(empID).setValue( employee ) 
+            .addOnCompleteListener { 
+                Toast.makeText( this, "Data inserted succesfully" , 
+Toast.LENGTH_SHORT ).show()  
+                binding.etName.text.clear()  
+                binding.etEmail.text.clear()  
+                binding.etAge.text.clear()  
+                binding.etSalary .text.clear()  
+            } 
+            .addOnFailureListener { err-> 
+                Toast.makeText( this, "Error : ${err.message}", 
+Toast.LENGTH_SHORT ).show()  
+            } 
+    } 
+ 
+    fun showFullTextToast (context: Context, message: String) { 
+        // Inflate the custom layout  
+        val inflater = LayoutInflater .from(context) 
+        val toastView : View = inflater .inflate( R.layout.custom_toast , 
+
+=== PAGE 34 ===
+null) 
+ 
+        // Set the text  
+        val toastText = toastView .findViewById< TextView >(R.id.toast_text ) 
+        toastText .text = message 
+ 
+        // Create and show the Toast  
+        val toast = Toast( context) 
+        toast.view = toastView  
+        toast.duration = Toast.LENGTH_LONG  // Use LENGTH_LONG (3.5s) for 
+longer texts  
+        toast.show() 
+    } 
+} 
+Sekarang cobalah jalankan aplikasi kemba li, coba masukan inputan seperti berikut:  
+ 
+Jika terdapat pesan error seperti diatas maka validator telah berhasil bekerja dengan baik. 
+Selamat! Sampai disini Anda telah berhasil menerapkan form validation dengan menggunakan 
+Valiktor Library.   
+ 
+
+
+=== PAGE 35 ===
+Menampilkan List Data ke RecyclerView  
+Tahapan berikutnya kita akan mencoba untuk menampilkan data Employee kedalam bentuk List 
+menggunakan Recycler  View.  
+14. Pertama, buatlah layout baru di dalam folder res/layo ut dengan nama employee_item . Caranya 
+klik kanan pada folder layout → new → layout resource file. Ubahlah kode employee_item 
+menjadi seperti berikut:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<com.google.android.material.card.MaterialCardView 
+xmlns:android="http://schemas.android.com/apk/res/android"  
+    xmlns:app="http://schemas.android.com/apk/res -auto" 
+    xmlns:tools="http://schemas.android.com/tools"  
+    android:layout_width ="match_parent"  
+    android:layout_height ="wrap_content"  
+    android:layout_marginHorizontal ="16dp" 
+    android:layout_marginVertical ="8dp" 
+    app:cardCornerRadius ="12dp" 
+    app:cardElevation ="4dp"> 
+ 
+    <androidx.constraintlayout.widget.ConstraintLayout  
+        android:layout_width ="match_parent"  
+        android:layout_height ="wrap_content"  
+        android:padding ="16dp"> 
+        <ImageView  
+            android:id="@+id/imgLogo"  
+            android:layout_width ="80dp" 
+            android:layout_height ="80dp" 
+            android:contentDescription ="@string/employee_logo"  
+            app:layout_constraintBottom_toBottomOf ="parent"  
+            app:layout_constraintStart_toStartOf ="parent"  
+            app:layout_constraintTop_toTopOf ="parent"  
+            tools:src="@tools:sample/avatars" /> 
+        <TextView  
+            android:id="@+id/tvName"  
+            android:layout_width ="0dp" 
+            android:layout_height ="wrap_content"  
+            android:layout_marginStart ="16dp" 
+            android:textSize ="18sp" 
+            android:textStyle ="bold" 
+            android:textColor ="@android:color/black"  
+            app:layout_constraintEnd_toEndOf ="parent"  
+            app:layout_constraintStart_toEndOf ="@+id/imgLogo"  
+            app:layout_constrain tTop_toTopOf ="@+id/imgLogo"  
+            tools:text="@string/employee_name" /> 
+        <TextView  
+            android:id="@+id/tvEmail"  
+
+=== PAGE 36 ===
+            android:layout_width ="0dp" 
+            android:layout_height ="wrap_content"  
+            android:layout_marginTop ="8dp" 
+            android:textSize ="14sp" 
+            app:layout_constraintEnd_toEndOf ="@+id/tvName"  
+            app:layout_constraintStart_toStartOf ="@+id/tvName"  
+            app:layout_constraintTop_toBottomOf ="@+id/tvName"  
+            tools:text="@string/employee_email" /> 
+    </androidx.constraintlayout.widget.ConstraintLayout > 
+ 
+</com.google.android.material.card.MaterialCardView > 
+ 
+15. Selanjutnya pada file activity_main.xml, ubah kode layout  menjadi seperti berikut : 
+<?xml version ="1.0" encoding ="utf-8"?> 
+<RelativeLayout 
+xmlns:android="http://schemas.android.com/apk/res/android"  
+    xmlns:app="http://schemas.android.com/apk/res -auto" 
+    xmlns:tools="http://schemas.android.com/tools"  
+    android:id="@+id/main"  
+    android:layout_wi dth="match_parent"  
+    android:layout_height ="match_parent"  
+    tools:context =".MainActivity" > 
+ 
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout  
+        android:id="@+id/swipeRefresh"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="match_parent" > 
+        <androidx.recyclerview.widget.RecyclerView  
+            android:id="@+id/rvEmployee"  
+            android:layout_width ="match_parent"  
+            android:layout_height ="match_parent"  
+            tools:listitem ="@layout/employee_item" /> 
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout > 
+ 
+    <ProgressBar  
+        android:id="@+id/progressBar"  
+        style="?android:attr/progressBarStyle"  
+        android:layout_width ="wrap_content"  
+        android:layout_height ="wrap_content"  
+        android:layout_centerInParent ="true"/> 
+ 
+   <com.google.android.material.floatingactionbutton.FloatingActionButton  
+        android:id="@+id/btnAddUser"  
+        android:layout_width ="wrap_content"  
+        android:layout_height ="wrap_content"  
+        android:layout_alignParentBottom ="true" 
+        android:layout_alignParentEnd ="true" 
+
+=== PAGE 37 ===
+        android:layout_marginEnd ="20dp" 
+        android:layout_marginBottom ="20dp" 
+        android:contentDescription ="@string/ tambah_data_pegawai"  
+        app:fabSize ="normal"  
+        android:src="@drawable/add" /> 
+</RelativeLayout > 
+16. Masukan gambar icon ke dalam folder drawable dengan nama photo.png seperti berikut:  
+   
+17. Buatlah adapter dari tampilan listview yang akan dibuat. Car anya klik kanan pada nama 
+package utama → new → Kotlin Class/File → Pilih Class , masukan adapter baru dengan nama 
+EmployeeAdapter . Kemudian m asukan kode berikut pada adapter class yang telah dibuat:  
+package com.example.firebaseapp  
+ 
+import android.view. LayoutInflater  
+import android.view. ViewGroup  
+import androidx.recyclerview.widget. RecyclerView  
+import com.bumptech.glide. Glide 
+import 
+com.example.firebaseapp.databinding. EmployeeItemBi nding 
+ 
+class EmployeeAdapter (private val listEmployee : ArrayList <EmployeeModel >) 
+: RecyclerView .Adapter< EmployeeAdapter .CardViewHolder >() { 
+ 
+    override fun onCreateViewHolder (parent: ViewGroup , viewType : Int): 
+CardViewHolder { 
+        val binding = 
+EmployeeItemBinding .inflate( LayoutInflater .from(parent.context), parent, 
+false) 
+        return CardViewHolder( binding) 
+    } 
+ 
+    override fun onBindViewHolder (holder: CardViewHolder , position : Int) 
+{ 
+        val employee = listEmployee [position ] 
+        Glide.with(holder.itemView .context) 
+            .load(R.drawable .photo) 
+            .placeholder(android. R.drawable .ic_menu_gallery ) 
+            .into(holder.binding.imgLogo) 
+
+
+=== PAGE 38 ===
+        holder.binding.tvName.text = employee .empName 
+        holder.binding.tvEmail.text = "Email : \n${employee .empEmail }" 
+    } 
+ 
+    override fun getItemCount (): Int = listEmployee .size 
+ 
+    class CardViewHolder (val binding: EmployeeItemBinding ): 
+RecyclerView .ViewHolder( binding.root) 
+} 
+  
+18. Selanjutnya  ubahlah kode MainActivity menjadi seperti berikut:  
+package com.example.firebaseapp  
+ 
+import android.content. Intent 
+import android.os. Bundle 
+import android.view. View 
+import androidx.appcompat.app. AppCompatActivity  
+import androidx.recyclerview.w idget.DividerItemDecoration  
+import androidx.recyclerview.widget. LinearLayoutManager  
+import com.google.firebase.database. DataSnapshot  
+import com.google.firebase.database. DatabaseError  
+import com.google.firebase.database. DatabaseReference  
+import com.google.firebase.database. FirebaseDatabase  
+import com.google.firebase.database. ValueEventListener  
+import 
+com.example.firebaseapp.databinding. ActivityMainBinding  
+ 
+class MainActivity : AppCompatActivity() {  
+ 
+    private lateinit var binding: ActivityMainBinding  
+    private lateinit var dbRef: DatabaseReference  
+    private lateinit var employeeList : ArrayList <EmployeeModel > 
+ 
+    override fun onCreate (savedInstanceState : Bundle?) { 
+        super.onCreate( savedInstanceState ) 
+        binding = ActivityMainBinding .inflate( layoutInflater ) 
+        setContentView( binding.root) 
+ 
+        dbRef = FirebaseDatabase .getInstance().getReference( "Employees" ) 
+ 
+        val layoutManager = LinearLayoutManager( this) 
+        binding.rvEmployee .layoutManager = layoutManager  
+        val itemDecoration = DividerItemDecoration( this, 
+layoutManager .orientation ) 
+        binding.rvEmployee .addItemDecoration( itemDecoration ) 
+ 
+        employeeList = arrayListOf () 
+
+=== PAGE 39 ===
+ 
+        getEmployeeList()  
+ 
+        binding.swipeRefresh .setOnRefreshListener { 
+            getEmployeeList()  
+        } 
+ 
+        binding.btnAddUser .setOnClickListener { 
+            val insertIntent = Intent( this, 
+AddEmployeeActivity ::class.java) 
+            startActivity( insertIntent ) 
+        } 
+    } 
+ 
+    private fun getEmployeeList () { 
+        showLoading( true) 
+        dbRef.addValueEventListener( object : ValueEventListener { 
+            override fun onDataChange (snapshot : DataSnapshot ) { 
+                employeeList .clear()  
+                if(snapshot .exists()){  
+                    for(empSnapshot in snapshot .children ){ 
+                        val empData = 
+empSnapshot .getValue( EmployeeModel ::class.java) 
+                        if (empData != null) { 
+                            employeeList .add(empData) 
+                        } 
+                    } 
+                    setEmployeeData()  
+                } 
+                showLoading( false) 
+            } 
+ 
+            override fun onCancelled (p0: DatabaseError) { 
+                showLoading( false) 
+            } 
+        }) 
+ 
+    } 
+ 
+    private fun setEmployeeData (){ 
+        val employeeAdapter = EmployeeAdapter( employeeList ) 
+        binding.rvEmployee .adapter = employeeAdapter  
+    } 
+ 
+    private fun showLoading (isLoading : Boolean) { 
+        if (!binding.swipeRefresh .isRefreshing ) { 
+            binding.progressBar .visibility = if (isLoading ) View.VISIBLE 
+            else View.GONE 
+        } 
+
+=== PAGE 40 ===
+        if (!isLoading ) { 
+            binding.swipeRefresh .isRefreshing = false 
+        } 
+    } 
+} 
+Sekarang coba jalankan aplikasi, jika tidak error maka hasilnya data employee akan 
+ditampilkan di halaman MainActivity. Lantas tambahkan data seperti berikut:  
+   
+Hasilnya adalah seperti berikut:  
+
+
+=== PAGE 41 ===
+ 
+Menambahkan Aksi Pada List Item Data  
+Tahapan berikutnya kita akan menambahkan aksi pada list item data employee yang telah berhasil 
+kita tampilkan, berikut adalah langkah -langkahnya.  
+19. Buatlah Activity baru dengan nama “EmployeeDetailActivity” dengan jenis E mpty Views 
+Activity. Ubahlah kode layout activity_employee_detail  menjadi seperti berikut:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<RelativeLayout 
+xmlns:android="http://schemas.android.com/apk/res/android"  
+    xmlns:app="http://schemas.android.com/apk/res -auto" 
+    xmlns:tools="http://schemas.android.com/tools"  
+    android:id="@+id/main"  
+    android:layout_width ="match_parent"  
+    android:layout_height ="match_parent"  
+    android:padding ="16dp" 
+    tools:context =".Employe eDetailActivity" > 
+ 
+    <ScrollView  
+        android:layout_width ="match_parent"  
+        android:layout_height ="match_parent" > 
+        <LinearLayout  
+            android:layout_width ="match_parent"  
+            android:layout_height ="wrap_content"  
+
+
+=== PAGE 42 ===
+            android:orientation ="vertical"  
+            android:gravity ="center_horizontal" > 
+ 
+            <ImageView  
+                android:id="@+id/img_item_photo"  
+                android:layout_width ="200dp"  
+                android:layout_height ="200dp"  
+                android:contentDescription ="@string/employee_logo"  
+                android:scaleType ="centerInside"  
+                android:layout_marginTop ="30dp" 
+                app:layout_constraintEnd_toEndOf ="parent"  
+                app:layout_constra intHorizontal_bias ="1.0" 
+                app:layout_constraintStart_toStartOf ="parent"  
+                app:layout_constraintTop_toTopOf ="parent"  
+                tools:src="@drawable/photo" /> 
+ 
+            <TextView  
+                android:id="@+id/tv_name"  
+                android:layout_width ="wrap_content"  
+                android:layout_height ="wrap_content"  
+                android:text="@string/employee_name"  
+                android:textStyle ="bold" 
+                android:textSize ="20sp" 
+                android:layout_marginTop ="10dp"/> 
+            <TableLayout  
+                android:layout_width ="match_parent"  
+                android:layout_height ="wrap_content"  
+                android:layout_marginTop ="20dp"> 
+                <TableRow  
+                    android:layout_width ="wrap_content"  
+                    android:layout_height ="wrap_content"  
+                    android:weightSum ="1"> 
+                    <TextView  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/id"  
+                        android:layout_weight ="0.3"/> 
+                    <TextView  
+                        android:id="@+id/tv_id"  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/employee_id"  
+                        android:layout_weight ="0.7"/> 
+                </TableRow> 
+                <TableRow  
+                    android:layout_width ="wrap_content"  
+                    android:layout_height ="wrap_content"  
+                    android:weightSum ="1" 
+                    android:layout_marginTop ="5dp"> 
+
+=== PAGE 43 ===
+                    <TextView  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/email"  
+                        android:layout_weight ="0.3"/> 
+                    <TextView  
+                        android:id="@+id/tv_email"  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/ employee_email"  
+                        android:layout_weight ="0.7"/> 
+                </TableRow > 
+                <TableRow  
+                    android:layout_width ="wrap_content"  
+                    android:layout_height ="wrap_content"  
+                    android:weightSum ="1" 
+                    android:layout_marginTop ="5dp"> 
+                    <TextView  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/umur"  
+                        android:layout_weight ="0.3"/> 
+                    <TextView  
+                        android:id="@+id/tv_age"  
+                        android:layout_width ="wrap_content"  
+                        android:layout_he ight="wrap_content"  
+                        android:text="@string/employee_age"  
+                        android:layout_weight ="0.7"/> 
+                </TableRow > 
+                <TableRow  
+                    android:layout_width ="wrap_content"  
+                    android:layout_height ="wrap_content"  
+                    android:weightSum ="1" 
+                    android:layout_marginTop ="5dp"> 
+                    <TextView  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/pendapatan_rp"  
+                        android:layout_weight ="0.3"/> 
+                    <TextView  
+                        android:id="@+id/tv_salary"  
+                        android:layout_width ="wrap_content"  
+                        android:layout_height ="wrap_content"  
+                        android:text="@string/employee_salary"  
+                        android:layout_weight ="0.7"/> 
+                </TableRow > 
+            </TableLayout > 
+        </LinearLayout > 
+    </ScrollView > 
+
+=== PAGE 44 ===
+    <LinearLayout  
+        android:layout_width ="match_parent"  
+        android:layout_height ="wrap_content"  
+        android:orientation ="horizontal"  
+        android:weightSum ="1" 
+        android:layout_alignParentBottom ="true"> 
+        <Button 
+            android:id="@+id/btn_update"  
+            android:layout_width ="wrap_content"  
+            android:layout_height ="wrap_content"  
+            android:text="@string/ubah_data"  
+            android:layout_weight ="0.5"/> 
+        <Space 
+            android:layout_width ="10dp" 
+            android:layout_height ="wrap_content" /> 
+        <Button 
+            android:id="@+id/btn_delete"  
+            android:layout_width ="wrap_content"  
+            android:layout_height ="wrap_content"  
+            android:text="@string/hapus_data"  
+            android:layout_weight ="0.5"/> 
+    </LinearLayout > 
+</RelativeLayout > 
+ 
+20. Ubahlah kode EmployeeAdapter, tambahkan interface OnItemClickCallback  untuk 
+memberikan aksi ketika employee item di klik.  Kode akhirnya adalah seperti berikut:  
+package com.example.firebaseapp  
+ 
+import android.view. LayoutInflater  
+import android.view. ViewGroup  
+import androidx.recyclerview.widget. RecyclerView  
+import com.bumptech.glide. Glide 
+import 
+com.example.firebaseapp.databinding. EmployeeItemBinding  
+ 
+class EmployeeAdapter (private val listEmployee : ArrayList <EmployeeModel >) 
+: RecyclerView .Adapter< EmployeeAdapter .CardViewHolder >() { 
+ 
+    private lateinit var onItemClickCallback : OnItemClickCallback  
+ 
+    fun setOnItemClickCallback (onItemClickCallback : OnItemClickCallback ) 
+{ 
+        this.onItemClickCallback = onItemClickCallback  
+    } 
+ 
+    interface OnItemCl ickCallback { 
+        fun onItemClicked (data: EmployeeModel ) 
+
+=== PAGE 45 ===
+    } 
+ 
+    override fun onCreateViewHolder (parent: ViewGroup , viewType : Int): 
+CardViewHolder { 
+        val binding = 
+EmployeeItemBinding .inflate( LayoutInflater .from(parent.context), parent, 
+false) 
+        return CardViewHolder( binding) 
+    } 
+ 
+    override fun onBindViewHolder (holder: CardViewHolder , position : Int) 
+{ 
+        val employee = listEmployee [position ] 
+        Glide.with(holder.itemView .context) 
+            .load(R.drawable .photo) 
+            .placeholder(android. R.drawable .ic_menu_gallery ) 
+            .into(holder.binding.imgLogo) 
+        holder.binding.tvName.text = employee .empName 
+        holder.binding.tvEmail.text = "Email : \n${employee .empEmail }" 
+        holder.itemView .setOnClickListener { 
+            onItemClickCallback .onItemClicked( employee ) 
+        } 
+    } 
+ 
+    override fun getItemCount (): Int = listEmployee .size 
+ 
+    class CardViewHolder (val binding: EmployeeItemBinding ): 
+RecyclerView .ViewHolder( binding.root) 
+} 
+ 
+21. Selanjutnya ubahlah kode pada file MainActivity.kt, tambahkan aksi pada adapter ketika list 
+item di klik  dalam fungsi setEmployeeData . Hasil akhir kode adalah seperti berikut:  
+package com.example.firebaseapp  
+ 
+import android. content. Intent 
+import android.os. Bundle 
+import android.view. View 
+import androidx.appcompat.app. AppCompatActivity  
+import androidx.recyclerview.widget. DividerItemDecoration  
+import androidx.recyclerview.widget. LinearLayoutManager  
+import com.google.firebase.database. DataSnapshot  
+import com.google.firebase.database. DatabaseError  
+import com.google.firebase.database. DatabaseReference  
+import com.google.firebase.database. FirebaseDatabase  
+import com.google.firebase.database. ValueEventListener  
+import com.google.gson. Gson 
+import 
+
+=== PAGE 46 ===
+com.example.firebaseapp.databinding. ActivityMainBinding  
+ 
+class MainActivity : AppCompatActivity() {  
+ 
+    private lateinit var binding: ActivityMainBinding  
+    private lateinit var dbRef: DatabaseReference  
+    private lateinit var employeeList : ArrayList <EmployeeModel > 
+ 
+    companion object { 
+        const val EXTRA_EMPLOYEE = "EXTRA_EMPLOYEE"  
+    } 
+ 
+    override fun onCreate (savedInstanceState : Bundle?) { 
+        super.onCreate( savedInstanceState ) 
+        binding = ActivityMainBinding .inflate( layoutInflater ) 
+        setContentView( binding.root) 
+ 
+        dbRef = FirebaseDatabase .getInstance().getReference( "Employees" ) 
+ 
+        val layoutManager = LinearLayoutManager( this) 
+        binding.rvEmployee .layoutManager = layoutManager  
+        val itemDecoration = DividerItemDecoration( this, 
+layoutManager .orientation ) 
+        binding.rvEmployee .addItemDecoration( itemDecoration ) 
+ 
+        employeeList = arrayListOf () 
+ 
+        getEmployeeList()  
+ 
+        binding.swipeRefresh .setOnRefreshListener { 
+            getEmployeeList()  
+        } 
+ 
+        binding.btnAddUser .setOnClickListener { 
+            val insertIntent = Intent( this, 
+AddEmployeeActivity ::class.java) 
+            startActivity( insertIntent ) 
+        } 
+    } 
+ 
+    private fun getEmployeeList () { 
+        showLoading( true) 
+        dbRef.addValueEventListener( object : ValueEventListener { 
+            override fun onDataChange (snapshot : DataSnapshot ) { 
+                employeeList .clear()  
+                if(snapshot .exists()){  
+                    for(empSnapshot in snapshot .children ){ 
+                        val empData = 
+empSnapshot .getValue( EmployeeModel ::class.java) 
+
+=== PAGE 47 ===
+                        if (empData != null) { 
+                            employeeList .add(empData) 
+                        } 
+                    } 
+                    setEmployeeData()  
+                } 
+                showLoading( false) 
+            } 
+ 
+            override fun onCancelled (p0: DatabaseError ) { 
+                showLoading( false) 
+            } 
+        }) 
+ 
+    } 
+ 
+    private fun setEmployeeData (){ 
+        val employeeAdapter = EmployeeAdapter( employeeList ) 
+        binding.rvEmployee .adapter = employeeAdapter  
+        employeeAdapter .setOnItemClickCallback( object : 
+            EmployeeAdapter .OnItemClickCallback { 
+            override fun onItemClicked (data: EmployeeModel ) { 
+                val json = Gson().toJson( data) 
+                val moveWithObjectIntent = Intent ( 
+                    this@MainActivity , 
+                    EmployeeDetailActivity ::class.java 
+                ) 
+                moveWithObjectIntent .putExtra( EXTRA_EMPLOYEE , json) 
+                startActivity( moveWithObjectIntent ) 
+            } 
+        }) 
+    } 
+ 
+    private fun showLoading (isLoading : Boolean) { 
+        if (!binding.swipeRefresh .isRefreshing ) { 
+            binding.progressBar .visibility = if (isLoading ) View.VISIBLE 
+            else View.GONE 
+        } 
+        if (!isLoading ) { 
+            binding.swipeRefresh .isRefreshing = false 
+        } 
+    } 
+} 
+ 
+22. Ubahlah kode di dalam file EmployeeDetailActivity.kt menjadi seperti berikut:  
+package com.example.firebaseapp  
+ 
+
+=== PAGE 48 ===
+import android.os. Bundle 
+import androidx.appcompat.app. AppCompatActivity  
+import com.bumptech.glide. Glide 
+import com.google.firebase.database. DatabaseReference  
+import com.google.firebase.database. FirebaseDatabase  
+import com.google.gson. Gson 
+import 
+com.example.firebaseapp.databinding. ActivityEmployeeDetailBinding  
+ 
+class EmployeeDetailActivity : AppCompatActivity() {  
+ 
+    private lateinit var binding: ActivityEmployeeDetailBinding  
+    private lateinit var employee : EmployeeModel  
+    private lateinit var dbRef: DatabaseReference  
+ 
+    override fun onCreate (savedInstanceState : Bundle?) { 
+        super.onCreate( savedInstanceState ) 
+        binding = ActivityEmployeeDetailBinding .inflate( layoutInflater ) 
+        setContentView( binding.root) 
+ 
+        dbRef = FirebaseDatabase .getInstance().getReference( "Employees" ) 
+ 
+        val json = intent.getStringExtra( MainActivity .EXTRA_EMPLOYEE ) 
+        employee = Gson().fromJson( json, EmployeeModel ::class.java) 
+ 
+        Glide.with(applicationContext ) 
+            .load(R.drawable .photo) 
+            .placeholder(android. R.drawable .ic_menu_gallery ) 
+            .into(binding.imgItemPhoto ) 
+ 
+        binding.tvId.text = employee .empID 
+        binding.tvName.text = employee .empName 
+        binding.tvEmail.text = employee .empEmail  
+        binding.tvAge.text = employee .empAge.toString () 
+        binding.tvSalary .text = employee .empSalary .toString () 
+    } 
+} 
+Sekarang, coba jalankan kembali aplikasi. Jika tidak ada error maka hasilnya halaman detail 
+employee akan muncul ketika salah satu item employee diklik.  
+ 
+
+=== PAGE 49 ===
+ 
+Mengubah Data Pada Firebase Realtime Database  
+Tahapan berikutnya kita akan mengubah data melalui halaman detail employee. Mengubah data 
+dapat kita lakukan menggunakan dialog, bertujuan agar aplikasi yang kita buat lebih hemat 
+activity. Langkah -langkah penerapannya adalah seperti berikut:  
+23. Buatlah layout baru dengan nama employee_dialog . Masukan kode berikut:  
+<?xml version ="1.0" encoding ="utf-8"?> 
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"  
+    android:layout_width ="match_parent"  
+    android:layout_height ="match_parent"  
+    android:orientation ="vertical"  
+    android:padding ="16dp"> 
+ 
+    <EditText  
+        android:id="@+id/etEmpName"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="20dp" 
+        android:hint="@string/masukan_nama"  
+        android:inputType ="textPersonName" /> 
+ 
+    <EditText  
+        android:id="@+id/etEmpEmail"  
+
+
+=== PAGE 50 ===
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="16dp" 
+        android:hint="@string/masukan_email"  
+        android:inputType ="textEmailAddress" /> 
+ 
+    <EditText  
+        android:id="@+id/etEmpAge"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="16dp" 
+        android:hint="@string/masukan_umur"  
+        android:inputType ="numberSigned" /> 
+ 
+    <EditText  
+        android:id="@+id/etEmpSalary"  
+        android:layout_width ="match_parent"  
+        android:layout_height ="48dp" 
+        android:layout_marginTop ="16dp" 
+        android:hint="@string/masukan_pendapatan_rp"  
+        android:inputType ="numberSi gned"/> 
+ 
+    <Button 
+        android:id="@+id/btnSave"  
+        android:layout_width ="150dp"  
+        android:layout_height ="wrap_content"  
+        android:text="@string/simpan"  
+        android:layout_marginTop ="20dp" 
+        android:layout_gravity ="center_ho rizontal" /> 
+</LinearLayout > 
+ 
+24. Buka kembali kode pada EmployeeDetailActivity , tambahkan aksi pada tombol update  untuk 
+mengubah data . Ubah kodenya menjadi seperti berikut:  
+package com.example.firebaseapp  
+ 
+import android.app. AlertDialog  
+import android.content. Context 
+import android.os. Bundle 
+import android.view. LayoutInflater  
+import android.view. View 
+import android.widget. TextView  
+import android.widget. Toast 
+import androidx.appcompat.app. AppCompatActivity  
+import com.bumptech.glide. Glide 
+import com.google.firebase.database. DatabaseReference  
+import com.google.firebase.database. FirebaseDatabase  
+import com.google.gson. Gson 
+
+=== PAGE 51 ===
+import 
+com.example.firebaseapp.databinding. ActivityEmployeeDetailBinding  
+import com.example.firebaseapp.databinding. EmployeeDialogBinding  
+import org.valiktor. ConstraintViolationException  
+import org.valiktor.i18n.mapToMessage  
+import java.util. Locale 
+ 
+class EmployeeDetailActivity : AppCompatActivity() {  
+ 
+    ... 
+    private lateinit var employeeDialogBinding : EmployeeDialogBinding  
+ 
+    override fun onCreate (savedInstanceState : Bundle?) { 
+        ... 
+ 
+        binding.btnUpdate .setOnClickListener { 
+            openUpdateDialog( employee .empID!!, employee .empName!!) 
+        } 
+    } 
+ 
+    private fun openUpdateDialog (empID: String, empName: String){ 
+        val employeeDialog = AlertDialog .Builder( this) 
+        employeeDialogBinding = EmployeeDialogBinding .inflate( layoutInflater ) 
+ 
+        employeeDialog .setView( employeeDialogBinding .root) 
+ 
+        employeeDialogBinding .etEmpName .setText( employee .empName) 
+        employeeDialogBinding .etEmpEmail .setText( employee .empEmail ) 
+        employeeDialogBinding .etEmpAge .setText( employee .empAge.toString ()) 
+        
+employeeDialogBinding .etEmpSalary .setText( employee .empSalary .toString ()) 
+ 
+        employeeDialog .setTitle( "Ubah Data: $empName") 
+ 
+        val alertDialog = employeeDialog .create()  
+        alertDialog .show() 
+ 
+        employeeDialogBinding .btnSave.setOnClick Listener { 
+            val name = employeeDialogBinding .etEmpName .text.toString()  
+            val email = employeeDialogBinding .etEmpEmail .text.toString()  
+            val age = employeeDialogBinding .etEmpAge .text.toString()  
+            val salary = employeeDialogBinding .etEmpSalary .text.toString()  
+ 
+            var error = false 
+            if(name.isEmpty()){ 
+                employeeDialogBinding .etEmpName .error = "Nama tidak boleh 
+kosong!"  
+                error = true 
+            } 
+
+=== PAGE 52 ===
+            if(email.isEmpty()){ 
+                employeeDialogBinding .etEmpEmail .error = "Email tidak boleh 
+kosong!"  
+                error = true 
+            } 
+            if(age.isEmpty()){ 
+                employeeDialogBinding .etEmpAge .error = "Umur tidak boleh 
+kosong!"  
+                error = true 
+            } 
+            if(salary.isEmpty()){ 
+                employeeDialogBinding .etEmpSalary .error = "Pendapatan tidak 
+boleh kosong!"  
+                error = true 
+            } 
+            if(error) return@setOnClickListener  
+ 
+            var intAge: Int 
+            var longSalary : Long 
+            try { 
+                intAge = age.toInt() 
+                longSalary = salary.toLong() 
+            }catch (_: NumberFormatException ){ 
+                Toast.makeText( this, "Inputan umur atau pendapatan salah!" , 
+Toast.LENGTH_SHORT ).show()  
+                return@setOnClickListener  
+            } 
+ 
+            val employeeUpdate : EmployeeModel  
+            try { 
+                employeeUpdate = EmployeeModel( empID, name, email, intAge, 
+longSalary ) 
+                updateEmployeeData( empID, employeeUpdate ) 
+ 
+                binding.tvId.text = empID 
+                binding.tvName.text = name 
+                binding.tvEmail.text = email 
+                binding.tvAge.text = age 
+                binding.tvSalary .text = salary 
+ 
+                alertDialog .dismiss()  
+            } catch (ex: ConstraintViolationException ) { 
+                val message = ex.constraintViolations  
+                    .mapToMessage (baseName = "messages" , locale = 
+Locale.ENGLISH) 
+                    .joinToString ("\n") { violation -> 
+                        "${violation .property }: ${violation .message}" 
+                    } 
+                showFullTextToast( this, message) 
+
+=== PAGE 53 ===
+                return@setOnClickListener  
+            } 
+        } 
+    } 
+ 
+    private fun updateEmployeeData (id: String, employeeUpdate : EmployeeModel ){ 
+        dbRef.child(id).setValue( employeeUpdate ) 
+            .addOnSuccessListener { 
+                Toast.makeText( this, "Data updated succesfully" , 
+Toast.LENGTH_SHORT ).show()  
+            } 
+            .addOnFailureListener { err-> 
+                Toast.makeText( this, "Error : ${err.message}", 
+Toast.LENGTH_SHORT ).show()  
+            } 
+    } 
+ 
+    fun showFullTextToast (context: Context, message: String) { 
+        // Inflate the custom layout  
+        val inflater = LayoutInflater .from(context) 
+        val toastView : View = inflater .inflate( R.layout.custom_toast , null) 
+ 
+        // Set the text  
+        val toastText = toastView .findViewById< TextView >(R.id.toast_text ) 
+        toastText .text = message 
+ 
+        // Create and show the Toast  
+        val toast = Toast( context) 
+        toast.view = toastView  
+        toast.duration = Toast.LENGTH_LONG  // Use LENGTH_LONG (3.5s) for 
+longer texts  
+        toast.show() 
+    } 
+} 
+Sekarang, coba jalankan kembali aplikasi. Jika tidak ada error maka  dialaog  update data akan 
+muncul ketika button update di klik . Cobalah untuk mengubah nilai pada salah satu employee 
+menjadi seperti berikut:  
+
+=== PAGE 54 ===
+  
+Seharusnya validator akan bekerja dan menampilkan pesan kesalahan. Selanjutnya cobalah 
+untuk mengubah nilai yang benar  seperti berikut.  
+   
+
+
+=== PAGE 55 ===
+Seharusnya data telah berhasil di update. Coba cek kembali di console firebase (Realtime 
+Database) maka hasilnya menjadi seperti berikut:  
+ 
+Menghapus Data Pada Firebase Realtime Database  
+Tahap terakhir yaitu memberikan aksi pada but ton Hapus Data. Sebelum kita benar -benar 
+menghapus data, sebaiknya kita tampilkan alert dialog sebagai konfirmasi kepada pengguna 
+apakah benar -benar ingin menghapus data atau membatalkannya. Langkah penerapannya adalah 
+seperti berikut:  
+25. Ubah kembali kode Em ployeeDetailActivity tambahkan aksi pada tombol hapus data . Hasil 
+akhir kodenya adalah  seperti berikut:  
+package com.example.firebaseapp  
+ 
+import android.app. AlertDialog  
+import android.content. Context 
+import android.content. Intent 
+import android.os. Bundle 
+import android.view. LayoutInflater  
+import android.view. View 
+import android.widget. TextView  
+import android.widget. Toast 
+import androidx.appcompat.app. AppCompatActivity  
+import com.bumptech.glide. Glide 
+import com.google.android.materi al.dialog. MaterialAlertDialogBuilder  
+import com.google.firebase.database. DatabaseReference  
+import com.google.firebase.database. FirebaseDatabase  
+import com.google.gson. Gson 
+
+
+=== PAGE 56 ===
+import 
+com.example.firebaseapp.databinding. ActivityEmployeeDetailBindi ng 
+import com.example.firebaseapp.databinding. EmployeeDialogBinding  
+import org.valiktor. ConstraintViolationException  
+import org.valiktor.i18n.mapToMessage  
+import java.util. Locale 
+ 
+class EmployeeDetailActivity : AppCompatActivity() {  
+ 
+    private lateinit var binding: ActivityEmployeeDetailBinding  
+    private lateinit var employee : EmployeeModel  
+    private lateinit var dbRef: DatabaseReference  
+    private lateinit var employeeDialogBinding : EmployeeDialogBinding  
+ 
+    override fun onCreate (savedInstanceState : Bundle?) { 
+        super.onCreate( savedInstanceState ) 
+        binding = ActivityEmployeeDetailBinding .inflate( layoutInflater ) 
+        setContentView( binding.root) 
+ 
+        dbRef = FirebaseDatabase .getInstance().get Reference( "Employees" ) 
+ 
+        val json = intent.getStringExtra( MainActivity .EXTRA_EMPLOYEE ) 
+        employee = Gson().fromJson( json, EmployeeModel ::class.java) 
+ 
+        Glide.with(applicationContext ) 
+            .load(R.drawable .photo) 
+            .placeholder(android. R.drawable .ic_menu_gallery ) 
+            .into(binding.imgItemPhoto ) 
+ 
+        binding.tvId.text = employee .empID 
+        binding.tvName.text = employee .empName 
+        binding.tvEmail.text = employee .empEmail  
+        binding.tvAge.text = employee .empAge.toString () 
+        binding.tvSalary .text = employee .empSalary .toString () 
+ 
+        binding.btnUpdate .setOnClickListener { 
+            openUpdateDialog( employee .empID!!, employee .empName!!) 
+        } 
+ 
+        binding.btnDelete .setOnClickListener { 
+            MaterialAlertDialogBuilder( this) 
+                .setTitle( "Hapus Data" ) 
+                .setMessage( "Data yang dihapus tidak dapat dikembalikan. 
+Lanjutkan?" ) 
+                .setPositiveButton( "Ya, Hapus" ) { dialog, _ -> 
+                    deleteEmployee( employee .empID!!) 
+                    dialog.dismiss()  
+                } 
+                .setNegativeButton( "Batal") { dialog, _ -> 
+
+=== PAGE 57 ===
+                    dialog.dismiss()  
+                } 
+                .show() 
+        } 
+    } 
+ 
+    private fun openUpdateDialog (empID: String, empName: String){ 
+        val employeeDialog = AlertDialog .Builder( this) 
+        employeeDialogBinding = EmployeeDialogBinding .inflate( layoutInflater ) 
+ 
+        employeeDialog .setView( employeeDialogBinding .root) 
+ 
+        employeeDialogBinding .etEmpName .setText( employee .empName) 
+        employeeDialogBinding .etEmpEmail .setText( employee .empEmail ) 
+        employeeDialogBinding .etEmpAge .setText( employee .empAge.toString ()) 
+        
+employeeDialogBinding .etEmpSalary .setText( employee .empSalary .toString ()) 
+ 
+        employeeDialog .setTitle( "Ubah Data: $empName") 
+ 
+        val alertDialog = employeeDialog .create()  
+        alertDialog .show() 
+ 
+        employeeDialogBinding .btnSave.setOnClickListener { 
+            val name = employeeDialogBinding .etEmpName .text.toString()  
+            val email = employeeDialogBinding .etEmpEmail .text.toString()  
+            val age = employeeDialogBinding .etEmpAge .text.toString()  
+            val salary = employeeDialogBinding .etEmpSalary .text.toString()  
+ 
+            var error = false 
+            if(name.isEmpty()){ 
+                employeeDialogBinding .etEmpName .error = "Nama tidak boleh 
+kosong!"  
+                error = true 
+            } 
+            if(email.isEmpty()){ 
+                employeeDialogBinding .etEmpEmail .error = "Email tidak boleh 
+kosong!"  
+                error = true 
+            } 
+            if(age.isEmpty()){ 
+                employeeDialogBinding .etEmpAge .error = "Umur tidak boleh 
+kosong!"  
+                error = true 
+            } 
+            if(salary.isEmpty()){ 
+                employeeDialogBinding .etEmpSalary .error = "Pendapatan tidak 
+boleh kos ong!" 
+                error = true 
+
+=== PAGE 58 ===
+            } 
+            if(error) return@setOnClickListener  
+ 
+            var intAge: Int 
+            var longSalary : Long 
+            try { 
+                intAge = age.toInt() 
+                longSalary = salary.toLong() 
+            }catch (_: NumberFormatException ){ 
+                Toast.makeText( this, "Inputan umur atau pendapatan salah!" , 
+Toast.LENGTH_SHORT ).show()  
+                return@setOnClickListener  
+            } 
+ 
+            val employeeUpdate : EmployeeModel  
+            try { 
+                employeeUpdate = EmployeeModel( empID, name, email, intAge, 
+longSalary ) 
+                updateEmployeeData( empID, employeeUpdate ) 
+ 
+                binding.tvId.text = empID 
+                binding.tvName.text = name 
+                binding.tvEmail.text = email 
+                binding.tvAge.text = age 
+                binding.tvSalary .text = salary 
+ 
+                alertDialog .dismiss()  
+            } catch (ex: ConstraintViolationException ) { 
+                val message = ex.constraintViolations  
+                    .mapToMessage (baseName = "messages" , locale = 
+Locale.ENGLISH) 
+                    .joinToString ("\n") { violation -> 
+                        "${violation .property }: ${violation .message}" 
+                    } 
+                showFullTextToast( this, message) 
+                return@setOnClickListener  
+            } 
+        } 
+    } 
+ 
+    private fun updateEmployeeData (id: String, employeeUpdate : EmployeeModel ){ 
+        dbRef.child(id).setValue( employeeUpdate ) 
+            .addOnSuccessListener { 
+                Toast.makeText( this, "Data updated succesfully" , 
+Toast.LENGTH_SHORT ).show()  
+            } 
+            .addOnFailureListener { err-> 
+                Toast.makeText( this, "Error : ${err.message}", 
+Toast.LENGTH_SHORT ).show()  
+
+=== PAGE 59 ===
+            } 
+    } 
+ 
+    fun showFullTextToast (context: Context, message: String) { 
+        // Inflate the custom layout  
+        val inflater = LayoutInflater .from(context) 
+        val toastView : View = inflater .inflate( R.layout.custom_toast , null) 
+ 
+        // Set the text  
+        val toastText = toastView .findViewById< TextView >(R.id.toast_text ) 
+        toastText .text = message 
+ 
+        // Create and show the Toast  
+        val toast = Toast( context) 
+        toast.view = toastView  
+        toast.duration = Toast.LENGTH_LONG  // Use LENGTH_LONG (3.5s) for 
+longer texts  
+        toast.show() 
+    } 
+ 
+    private fun deleteEmployee (id: String){ 
+        dbRef.child(id).removeValue()  
+            .addOnSuccessListener { 
+                Toast.makeText( this, "Data delete succesfully" , 
+Toast.LENGTH_SHORT ).show()  
+                finish()  
+            } 
+            .addOnFailureListener { err-> 
+                Toast.makeText( this, "Error : ${err.message}", 
+Toast.LENGTH_SHORT ).show()  
+            } 
+    } 
+} 
+Sekarang coba jalankan kembali aplikasi. Cobalah untuk menghapus  data “Test Update” maka 
+akan muncul kotak dialog konfirmasi, klik batal,  seharusnya data tidak akan terhapus.  
+Kemudi an coba hapus lagi dan klik ya, m aka data seharusnya terhapus dari database.  
+
+=== PAGE 60 ===
+   
+Coba swipe ke bawah untuk memastikan data apakah benar -benar terhapus atau tidak. 
+Seharusnya hasilnya adalah sama, data telah benar -benar terhapus.  Coba cek lagi di Console 
+Firebase (Realtime Database) maka hasilnya adalah seperti berikut:  
+ 
+Seharusnya Cuma 1 data lagi yang tinggal yaitu an. Depandi Enda . 
+
+
+=== PAGE 61 ===
+Selamat anda telah berhasil menyelesaikan praktikum ini dengan baik. Berbanggalah anda 
+sudah bisa melatih diri dalam membuat aplikasi sederhana menyimpan data ke Realtime 
+Database Firebase.  
+ 
+Tugas  Praktikum  
+• Gantilah pesan kesalahan default milik validato r Valiktor yang ditulis dalam bahasa inggris 
+dengan versi anda sendiri  (Bahasa Indonesia) . 
+ 
+Pelajarilah librarynya terlebih dahulu agar bisa melakukan modifikasi dengan benar.  
+• Tuliskan pemahaman anda mengenai contoh koding program praktikum 10 dan screen 
+shoot hasilnya.  
+• Buatlah laporan resmi praktikum 10. 
+ 
+Daftar Referensi  
+https://www.dicoding.com/  
+
+
+=== PAGE 62 ===
+https://developer.android.com  
+** ☺ Selamat Mengerjakan ☺ *** 
+
